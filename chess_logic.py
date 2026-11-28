@@ -6,7 +6,7 @@ import copy
 import chess
 
 # constants for the heuristic
-future_turns = 2
+future_turns = 3
 piece_vals = {
     chess.PAWN: 1/16,
     chess.KNIGHT: 1/16,
