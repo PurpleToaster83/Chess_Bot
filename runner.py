@@ -31,7 +31,7 @@ largeFont = pygame.font.Font("OpenSans-Regular.ttf", 40)
 user = None
 board = cl.initial_state()
 ai_turn = False
-two_player = True # change this
+two_player = False # change this
 selected = None
 
 
