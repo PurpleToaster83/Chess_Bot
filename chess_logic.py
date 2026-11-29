@@ -7,7 +7,7 @@ import chess
 
 # constants for the heuristic
 future_turns = 3
-piece_vals = {
+piece_vals = { #TODO: next just rip off chess.coms values and softmax
     chess.PAWN: 1/16,
     chess.KNIGHT: 1/16,
     chess.BISHOP: 1/16,
