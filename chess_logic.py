@@ -25,7 +25,7 @@ starting = {
 }
 
 W = chess.WHITE
-B= chess.BLACK
+B = chess.BLACK
 EMPTY = None
 
 def initial_state():
