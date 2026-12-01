@@ -34,6 +34,11 @@ ai_turn = False
 two_player = False # change this
 selected = None
 
+def screen_to_square(i, j):
+    if user == cl.B:
+        return chess.square(7 - j, i)
+    return chess.square(j, 7 - i)
+
 
 while True:
     clicked = None
@@ -86,7 +91,8 @@ while True:
                        height / 2 - (4 * tile_size))
         for i in range(8):
             for j in range(8):
-                piece = board.piece_at(chess.square(j, 7 - i))
+                sq = screen_to_square(i, j)
+                piece = board.piece_at(sq)
                 rect = pygame.Rect(
                     tile_origin[0] + j * tile_size,
                     tile_origin[1] + i * tile_size,
@@ -94,7 +100,7 @@ while True:
                 )
                 color = light if (i + j) % 2 == 0 else dark
                 pygame.draw.rect(screen, color, rect)
-                if selected == chess.square(j, 7 - i):
+                if selected == sq:
                     pygame.draw.rect(screen, (246, 246, 105), rect, 4)
 
                 if piece:
@@ -140,7 +146,7 @@ while True:
             j = int((x - tile_origin[0]) // tile_size)
             i = int((y - tile_origin[1]) // tile_size)
             if 0 <= i < 8 and 0 <= j < 8:
-                sq = chess.square(j, 7 - i)
+                sq = screen_to_square(i, j)
                 piece = board.piece_at(sq)
 
                 if selected is None:
