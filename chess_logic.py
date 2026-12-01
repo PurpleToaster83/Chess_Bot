@@ -3,16 +3,17 @@ Tic Tac Toe Player
 """
 
 import copy
+import math
 import chess
 
 # constants for the heuristic
 future_turns = 3
-piece_vals = { #TODO: next just rip off chess.coms values and softmax
-    chess.PAWN: 1/15,
-    chess.KNIGHT: 1/15,
-    chess.BISHOP: 1/15,
-    chess.ROOK: 1/15,
-    chess.QUEEN: 1/15,
+piece_vals = {
+    chess.PAWN: 1,
+    chess.KNIGHT: 3,
+    chess.BISHOP: 3,
+    chess.ROOK: 5,
+    chess.QUEEN: 9,
 }
 
 starting = {
@@ -78,7 +79,6 @@ def utility(board):
         return 0
 
 def heuristic(board):
-    #TODO: currently just tracks based on all pieces having a 1/16 utility
     current = {
         chess.WHITE: {
             chess.PAWN: 0,
@@ -95,6 +95,14 @@ def heuristic(board):
             chess.QUEEN: 0,
         }
     }
+
+    # softmax the piecevals
+    total = 0
+    for type, val in piece_vals.items():
+        total += pow(math.e, val)
+    for type, t in piece_vals.items():
+        piece_vals[type] = pow(math.e, t) / total
+
 
     for square in chess.SQUARES:
         piece = board.piece_at(square)
