@@ -8,11 +8,11 @@ import chess
 # constants for the heuristic
 future_turns = 3
 piece_vals = { #TODO: next just rip off chess.coms values and softmax
-    chess.PAWN: 1/16,
-    chess.KNIGHT: 1/16,
-    chess.BISHOP: 1/16,
-    chess.ROOK: 1/16,
-    chess.QUEEN: 1/16,
+    chess.PAWN: 1/15,
+    chess.KNIGHT: 1/15,
+    chess.BISHOP: 1/15,
+    chess.ROOK: 1/15,
+    chess.QUEEN: 1/15,
 }
 
 starting = {
@@ -112,96 +112,58 @@ def minimax(board):
     Returns the optimal action for the current player on the board.
     """
 
-#adapted from lecture 0's slideshow (slides #285, #286)
-
-    #function to maximize score
-    # def max_value(board, alpha, beta):
-
-    #     #check if the board is already a terminal case
-    #     if terminal(board):
-    #         return (utility(board), None, float('inf'), utility(board))
-
-    #     v = float('-inf')
-
-    #     for action in actions(board):
-    #         minimum = min_value(result(board, action), alpha, beta) #call min_value to search deeper
-    #         if minimum[0] > v:
-    #             v = minimum[0]
-
-    #             #perform alpha-beta pruning
-    #             alpha = max(minimum[2], minimum[3], alpha)
-    #             best = action
-
-    #             #check for prune case
-    #             if alpha >= beta:
-    #                 break
-
-    #     return (v, best, alpha, beta)
-
-    #function to minimize score
-    # def min_value(board, alpha, beta):
-
-    #     #check if the board is already a terminal case
-    #     if terminal(board):
-    #         return (utility(board), None, utility(board), float('-inf'))
-
-    #     v = float('inf')
-
-    #     for action in actions(board):
-    #         maximum = max_value(result(board, action), alpha, beta) #call max_value to search deeper
-    #         if maximum[0] < v:
-    #             v = maximum[0]
-
-    #             #perform alpha-beta pruning
-    #             beta = min(maximum[2], maximum[3], beta)
-    #             best = action
-
-    #             #check for prune case
-    #             if alpha >= beta:
-    #                 break
-
-    #     return (v, best, alpha, beta)
-
-    def max_value(board, steps_down):
+    def max_value(board, alpha, beta, steps_down):
         if terminal(board):
-            return(utility(board), None)
+            return (utility(board), None, float('inf'), utility(board))
 
         if steps_down >= future_turns:
-            return (heuristic(board), None)
+            return (heuristic(board), None, float('inf'), heuristic(board))
 
         v = float('-inf')
         for action in actions(board):
-            minimum = min_value(result(board, action), steps_down + 1)
+            minimum = min_value(result(board, action), alpha, beta, steps_down + 1)
             if minimum[0] > v:
                 v = minimum[0]
+                #perform alpha-beta pruning
+                alpha = max(minimum[2], minimum[3], alpha)
                 best = action
-        return (v, best)
 
-    def min_value(board, steps_down):
+                #check for prune case
+                if alpha >= beta:
+                    break
+
+        return (v, best, alpha, beta)
+
+    def min_value(board, alpha, beta, steps_down):
         if terminal(board):
-            return(utility(board), None)
+            return(utility(board), None, utility(board), float('-inf'))
 
         if steps_down >= future_turns:
-            return (heuristic(board), None)
+            return (heuristic(board), None, heuristic(board), float('-inf'))
 
         v = float('inf')
         for action in actions(board):
-            minimum = max_value(result(board, action), steps_down + 1)
-            if minimum[0] < v:
-                v = minimum[0]
+            maximum = max_value(result(board, action), alpha, beta, steps_down + 1)
+            if maximum[0] < v:
+                v = maximum[0]
+                #perform alpha-beta pruning
+                beta = min(maximum[2], maximum[3], beta)
                 best = action
-        return (v, best)
+
+                #check for prune case
+                if alpha >= beta:
+                    break
+
+        return (v, best, alpha, beta)
 
     if terminal(board):
         return None
 
     #call max_val or min_val first if X or O
     if player(board) == chess.WHITE:
-        # moves = max_value(board, float('-inf'), float('inf'))
-        moves = max_value(board, 0)
+        moves = max_value(board, float('-inf'), float('inf'), 0)
         return moves[1]
 
     if player(board) == chess.BLACK:
-        # moves = min_value(board, float('-inf'), float('inf'))
-        moves = min_value(board, 0)
+        moves = min_value(board, float('-inf'), float('inf'), 0)
         return moves[1]
