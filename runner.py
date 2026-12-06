@@ -1,3 +1,12 @@
+"""
+Pygame front end for the chess bot.
+
+Shows a start screen where the player picks a color, draws the board from that
+player's side, handles click-to-move input, and asks chess_logic for the
+computer's moves. Run from the project folder, because the font and piece
+images are loaded with relative paths.
+"""
+
 import pygame
 import sys
 import time
@@ -11,12 +20,13 @@ size = width, height = 720, 800
 # Colors
 black = (0, 0, 0)
 white = (255, 255, 255)
-light = (240, 217, 181)
-dark = (181, 136, 99)
+light = (240, 217, 181)  # light board squares
+dark = (181, 136, 99)    # dark board squares
 
 screen = pygame.display.set_mode(size)
 clock = pygame.time.Clock()
 
+# Load piece images once, keyed like "wK" (white king) or "bP" (black pawn)
 tile_size = 80
 piece_images = {}
 for color in "wb":
@@ -28,20 +38,27 @@ for color in "wb":
 mediumFont = pygame.font.Font("OpenSans-Regular.ttf", 28)
 largeFont = pygame.font.Font("OpenSans-Regular.ttf", 40)
 
-user = None
+# Game state
+user = None          # the human's color (cl.W or cl.B), or None while on the start screen
 board = cl.initial_state()
-ai_turn = False
-two_player = False # change this
-selected = None
+ai_turn = False      # set one frame before the bot moves so "Computer thinking..." gets drawn first
+two_player = False   # True = two humans share the board and the bot never moves
+selected = None      # square of the piece the user has picked up, or None
 
 def screen_to_square(i, j):
+    """
+    Converts a screen tile (row i, column j, counted from the top-left) into a
+    python-chess square. The board is flipped when the user plays Black, so
+    their pieces are always at the bottom.
+    """
     if user == cl.B:
         return chess.square(7 - j, i)
     return chess.square(j, 7 - i)
 
 
+# Main loop: runs about 30 times per second (see clock.tick at the bottom)
 while True:
-    clicked = None
+    clicked = None  # mouse position of a left click this frame, if any
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -51,7 +68,7 @@ while True:
 
     screen.fill(black)
 
-    # Let user choose a player.
+    # Start screen: let the user choose a color
     if user is None:
 
         # Draw title
@@ -75,7 +92,7 @@ while True:
         pygame.draw.rect(screen, (white), playWButton)
         screen.blit(playW, playWRect)
 
-        # Check if button is clicked
+        # Check if a button was clicked
         if clicked:
             if playBButton.collidepoint(clicked):
                 time.sleep(0.2)
@@ -86,7 +103,7 @@ while True:
 
     else:
 
-        # Draw game board
+        # Draw the board, centered in the window
         tile_origin = (width / 2 - (4 * tile_size),
                        height / 2 - (4 * tile_size))
         for i in range(8):
@@ -100,6 +117,8 @@ while True:
                 )
                 color = light if (i + j) % 2 == 0 else dark
                 pygame.draw.rect(screen, color, rect)
+
+                # Outline the selected square in yellow
                 if selected == sq:
                     pygame.draw.rect(screen, (246, 246, 105), rect, 4)
 
@@ -109,8 +128,8 @@ while True:
 
         game_over = cl.terminal(board)
         player = cl.player(board)
-        
-        # Show title
+
+        # Status text at the top: result, whose turn it is, or that the bot is thinking
         if game_over:
             winner = cl.winner(board)
             if winner is None:
@@ -128,7 +147,9 @@ while True:
         titleRect.center = ((width / 2), 30)
         screen.blit(title, titleRect)
 
-        # Check for AI move
+        # Bot's turn. The first frame only sets ai_turn so the board and
+        # "Computer thinking..." are drawn; the search runs on the next frame.
+        # The window doesn't respond while minimax is running.
         if user != player and not game_over:
             if not two_player:
                 if ai_turn:
@@ -139,7 +160,7 @@ while True:
                 else:
                     ai_turn = True
 
-        # Check for a user move
+        # User's turn: click a piece, then click where to move it
         if clicked and (two_player or user == player) and not game_over:
             # Work out which square was clicked
             x, y = clicked
@@ -154,7 +175,8 @@ while True:
                     if piece and piece.color == board.turn:
                         selected = sq
                 else:
-                    # Second click: try to move there
+                    # Second click: try to move there. If the plain move isn't
+                    # legal, try it as a pawn promotion (always to a queen).
                     move = chess.Move(selected, sq)
                     if move not in board.legal_moves:
                         move = chess.Move(selected, sq, promotion=chess.QUEEN)
@@ -166,6 +188,7 @@ while True:
                     else:
                         selected = None  # illegal target: drop the selection
 
+        # Game over: show a "Play Again" button that returns to the start screen
         if game_over:
             againButton = pygame.Rect(width / 3, height - 65, width / 3, 50)
             again = mediumFont.render("Play Again", True, black)
