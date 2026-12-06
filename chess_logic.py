@@ -7,7 +7,7 @@ import math
 import chess
 
 # constants for the heuristic
-future_turns = 5
+future_turns = 4
 gamma = 0.8
 
 piece_vals = {
@@ -199,7 +199,7 @@ def minimax(board):
         if terminal(board):
             return utility(board, depth), None
         if depth >= future_turns:
-            return heuristic(board), None
+            return quiesce(board, alpha, beta, True), None
 
         v = float('-inf')
         best = None
@@ -217,7 +217,7 @@ def minimax(board):
         if terminal(board):
             return utility(board, depth), None
         if depth >= future_turns:
-            return heuristic(board), None
+            return queiesce(board, alpha, beta, False), None
 
         v = float('inf')
         best = None
@@ -238,3 +238,28 @@ def minimax(board):
         return max_value(board, float('-inf'), float('inf'), 0)[1]
     else:
         return min_value(board, float('-inf'), float('inf'), 0)[1]
+
+def quiesce(board, alpha, beta, maximizing):
+    stand = heuristic(board)
+    if maximizing:
+        if stand >= beta:
+            return stand
+        alpha = max(alpha, stand)
+    else:
+        if stand <= alpha:
+            return stand
+        beta = min(beta, stand)
+
+    for move in board.legal_moves:
+        if not board.is_capture(move):
+            continue
+        score = quiesce(result(board, move), alpha, beta, not maximizing)
+        if maximizing:
+            if score >= beta:
+                return score
+            alpha = max(alpha, score)
+        else:
+            if score <= alpha:
+                return score
+            beta = min(beta, score)
+    return alpha if maximizing else beta
