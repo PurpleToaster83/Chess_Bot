@@ -11,3 +11,8 @@ A players vs computer chess game for the final project of Math Puzzles First Yea
 **Small Tuning**
 - Must think a lot for future_turns = 5,4 but 3 seems to work
 - If AIs piece in position to be captured will move away
+
+
+**Sources**
+- piece values are centipawn values
+- https://chessprogramming.org/Simplified_Evaluation_Function

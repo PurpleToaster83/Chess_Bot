@@ -8,7 +8,8 @@ import chess
 
 # constants for the heuristic
 future_turns = 5
-gamma = 0.2
+gamma = 0.8
+
 piece_vals = {
     chess.PAWN: 100,
     chess.KNIGHT: 320,
@@ -16,13 +17,80 @@ piece_vals = {
     chess.ROOK: 500,
     chess.QUEEN: 900,
 }
-
 starting = {
     chess.PAWN: 8,
     chess.KNIGHT: 2,
     chess.BISHOP: 2,
     chess.ROOK: 2,
     chess.QUEEN: 1
+}
+PAWN_TABLE = [
+    0,  0,  0,  0,  0,  0,  0,  0,
+    50, 50, 50, 50, 50, 50, 50, 50,
+    10, 10, 20, 30, 30, 20, 10, 10,
+    5,  5, 10, 25, 25, 10,  5,  5,
+    0,  0,  0, 20, 20,  0,  0,  0,
+    5, -5,-10,  0,  0,-10, -5,  5,
+    5, 10, 10,-20,-20, 10, 10,  5,
+    0,  0,  0,  0,  0,  0,  0,  0
+]
+KNIGHT_TABLE = [
+    -50,-40,-30,-30,-30,-30,-40,-50,
+    -40,-20,  0,  0,  0,  0,-20,-40,
+    -30,  0, 10, 15, 15, 10,  0,-30,
+    -30,  5, 15, 20, 20, 15,  5,-30,
+    -30,  0, 15, 20, 20, 15,  0,-30,
+    -30,  5, 10, 15, 15, 10,  5,-30,
+    -40,-20,  0,  5,  5,  0,-20,-40,
+    -50,-40,-30,-30,-30,-30,-40,-50
+]
+BISHOP_TABLE = [
+    -20,-10,-10,-10,-10,-10,-10,-20,
+    -10,  0,  0,  0,  0,  0,  0,-10,
+    -10,  0,  5, 10, 10,  5,  0,-10,
+    -10,  5,  5, 10, 10,  5,  5,-10,
+    -10,  0, 10, 10, 10, 10,  0,-10,
+    -10, 10, 10, 10, 10, 10, 10,-10,
+    -10,  5,  0,  0,  0,  0,  5,-10,
+    -20,-10,-10,-10,-10,-10,-10,-20
+]
+ROOK_TABLE = [
+    0,  0,  0,  0,  0,  0,  0,  0,
+    5, 10, 10, 10, 10, 10, 10,  5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    0,  0,  0,  5,  5,  0,  0,  0
+]
+QUEEN_TABLE = [
+    -20,-10,-10, -5, -5,-10,-10,-20,
+    -10,  0,  0,  0,  0,  0,  0,-10,
+    -10,  0,  5,  5,  5,  5,  0,-10,
+    -5,  0,  5,  5,  5,  5,  0, -5,
+    0,  0,  5,  5,  5,  5,  0, -5,
+    -10,  5,  5,  5,  5,  5,  0,-10,
+    -10,  0,  5,  0,  0,  0,  0,-10,
+    -20,-10,-10, -5, -5,-10,-10,-20
+]
+KING_TABLE = [
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -20,-30,-30,-40,-40,-30,-30,-20,
+    -10,-20,-20,-20,-20,-20,-20,-10,
+    20, 20,  0,  0,  0,  0, 20, 20,
+    20, 30, 10,  0,  0, 10, 30, 20
+]
+TABLES = {
+    chess.PAWN: PAWN_TABLE,
+    chess.KNIGHT: KNIGHT_TABLE,
+    chess.BISHOP: BISHOP_TABLE,
+    chess.ROOK: ROOK_TABLE,
+    chess.QUEEN: QUEEN_TABLE,
+    chess.KING: KING_TABLE
 }
 
 W = chess.WHITE
@@ -75,9 +143,9 @@ def utility(board, depth):
     """
 
     if winner(board) == chess.WHITE:
-        return pow(10, 10) * pow(gamma, steps_down)
+        return pow(10, 10) * pow(gamma, depth)
     elif winner(board) == chess.BLACK:
-        return -1 * pow(10, 10) * pow(gamma, steps_down)
+        return -1 * pow(10, 10) * pow(gamma, depth)
     else:
         return 0
 
@@ -99,16 +167,28 @@ def heuristic(board):
         }
     }
 
+    position_score = 0
     for square in chess.SQUARES:
         piece = board.piece_at(square)
-        if piece and piece.piece_type != chess.KING:
+        if not piece:
+            continue
+
+        table = TABLES.get(piece.piece_type)
+        if table:
+            if piece.color == chess.WHITE:
+                position_score += table[chess.square_mirror(square)]
+            else:
+                position_score -= table[square]
+
+        if piece.piece_type != chess.KING:
             current[piece.color][piece.piece_type] += 1
 
+    # calculate based off of pieces remaining
     piece_utility = 0
     for piece_type in piece_vals.keys():
         piece_utility += (-1 * piece_vals[piece_type] * (starting[piece_type] - current[chess.WHITE][piece_type])) + (piece_vals[piece_type] * (starting[piece_type] - current[chess.BLACK][piece_type]))
 
-    return piece_utility
+    return piece_utility + position_score
 
 def minimax(board):
     """
@@ -117,7 +197,7 @@ def minimax(board):
 
     def max_value(board, alpha, beta, depth):
         if terminal(board):
-            return utility(board), None
+            return utility(board, depth), None
         if depth >= future_turns:
             return heuristic(board), None
 
@@ -135,7 +215,7 @@ def minimax(board):
 
     def min_value(board, alpha, beta, depth):
         if terminal(board):
-            return utility(board), None
+            return utility(board, depth), None
         if depth >= future_turns:
             return heuristic(board), None
 
